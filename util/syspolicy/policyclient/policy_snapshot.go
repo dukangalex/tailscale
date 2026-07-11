@@ -1,7 +1,7 @@
 // Copyright (c) Tailscale Inc & contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-//go:build !ts_omit_syspolicy
+//go:build ts_enable_syspolicy
 
 package policyclient
 
@@ -10,8 +10,7 @@ import (
 	"tailscale.com/util/syspolicy/setting"
 )
 
-// PolicySnapshot is an alias for [settings.Snapshot] unless syspolicy is omitted
-// from the build.
+// policySnapshot is an alias for [setting.Snapshot] when syspolicy is enabled.
 type policySnapshot = setting.Snapshot
 
 func GetStringArrayFromSnapshot(snapshot *PolicySnapshot, key pkey.Key) []string {
