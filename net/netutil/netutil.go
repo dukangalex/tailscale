@@ -11,8 +11,9 @@ import (
 	"net"
 	"net/http"
 	"time"
-
 	"tailscale.com/syncs"
+	"crypto/x509"
+	"tailscale.com/net/netx"
 )
 
 // NewDefaultTransport returns a new *http.Transport configured identically to
@@ -54,6 +55,27 @@ func newDefaultTransport() *http.Transport {
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
 	}
+}
+
+// NewSystemHTTPClient returns an HTTP client that uses dialer for all new
+// connections and trusts roots in addition to the platform's default roots.
+func NewSystemHTTPClient(dialer netx.DialFunc, roots *x509.CertPool) *http.Client {
+	tr := NewDefaultTransport()
+	if dialer != nil {
+		tr.Dial = nil
+		tr.DialContext = dialer
+		tr.DialTLS = nil
+		tr.DialTLSContext = nil
+	}
+	if roots != nil {
+		if tr.TLSClientConfig == nil {
+			tr.TLSClientConfig = new(tls.Config)
+		} else {
+			tr.TLSClientConfig = tr.TLSClientConfig.Clone()
+		}
+		tr.TLSClientConfig.RootCAs = roots
+	}
+	return &http.Client{Transport: tr}
 }
 
 // NewOneConnListener returns a net.Listener that returns c on its
