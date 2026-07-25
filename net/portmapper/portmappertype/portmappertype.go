@@ -15,6 +15,7 @@ import (
 	"tailscale.com/net/netmon"
 	"tailscale.com/types/logger"
 	"tailscale.com/util/eventbus"
+	"tailscale.com/net/netx"
 )
 
 // HookNewPortMapper is a hook to install the portmapper creation function.
@@ -22,6 +23,8 @@ import (
 var HookNewPortMapper feature.Hook[func(logf logger.Logf,
 	bus *eventbus.Bus,
 	netMon *netmon.Monitor,
+	dialer netx.DialFunc,
+	packetListener netx.ListenPacketFunc,
 	disableUPnPOrNil,
 	onlyTCP443OrNil func() bool) Client]
 
