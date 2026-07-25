@@ -21,6 +21,48 @@ import (
 	"github.com/gaissmai/bart"
 	"github.com/tailscale/wireguard-go/device"
 	"github.com/tailscale/wireguard-go/tun"
+	"tailscale.com/control/controlknobs"
+	"tailscale.com/drive"
+	"tailscale.com/envknob"
+	"tailscale.com/feature"
+	"tailscale.com/feature/buildfeatures"
+	"tailscale.com/health"
+	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/net/dns"
+	"tailscale.com/net/dns/resolver"
+	"tailscale.com/net/dnscache"
+	"tailscale.com/net/ipset"
+	"tailscale.com/net/netmon"
+	"tailscale.com/net/packet"
+	"tailscale.com/net/routemanager"
+	"tailscale.com/net/sockstats"
+	"tailscale.com/net/tsdial"
+	"tailscale.com/net/tstun"
+	"tailscale.com/syncs"
+	"tailscale.com/tailcfg"
+	"tailscale.com/tstime/mono"
+	"tailscale.com/types/dnstype"
+	"tailscale.com/types/events"
+	"tailscale.com/types/ipproto"
+	"tailscale.com/types/key"
+	"tailscale.com/types/logger"
+	"tailscale.com/types/views"
+	"tailscale.com/util/checkchange"
+	"tailscale.com/util/clientmetric"
+	"tailscale.com/util/eventbus"
+	"tailscale.com/util/execqueue"
+	"tailscale.com/util/mak"
+	"tailscale.com/util/singleflight"
+	"tailscale.com/util/testenv"
+	"tailscale.com/util/usermetric"
+	"tailscale.com/version"
+	"tailscale.com/wgengine/filter"
+	"tailscale.com/wgengine/magicsock"
+	"tailscale.com/wgengine/netstack/gro"
+	"tailscale.com/wgengine/router"
+	"tailscale.com/wgengine/wgcfg"
+	"tailscale.com/wgengine/wgint"
+	"tailscale.com/wgengine/wglog"
 	"go4.org/mem"
 	"tailscale.com/control/controlknobs"
 	"tailscale.com/drive"
@@ -213,6 +255,9 @@ type Config struct {
 	// If nil, a new Dialer is created.
 	Dialer *tsdial.Dialer
 
+	// LookupHook optionally specifies how non-Tailscale hostnames are resolved.
+	LookupHook dnscache.LookupHookFunc
+
 	// ExtraRootCAs, if non-nil, specifies additional trusted root CAs for TLS
 	// connections (e.g. DERP). Passed through to magicsock.
 	ExtraRootCAs *x509.CertPool
@@ -338,6 +383,7 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error) 
 	}
 	if conf.Dialer == nil {
 		conf.Dialer = &tsdial.Dialer{Logf: logf}
+		conf.Dialer.LookupHook = conf.LookupHook
 		if conf.EventBus != nil {
 			conf.Dialer.SetBus(conf.EventBus)
 		}
@@ -438,6 +484,7 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error) 
 		NetMon:         e.netMon,
 		HealthTracker:  e.health,
 		ExtraRootCAs:   conf.ExtraRootCAs,
+		LookupHook:     conf.LookupHook,
 		DERPAppName:    conf.DERPAppName,
 		Metrics:        conf.Metrics,
 		ControlKnobs:   conf.ControlKnobs,

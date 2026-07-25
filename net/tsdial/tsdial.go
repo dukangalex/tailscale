@@ -78,6 +78,9 @@ type Dialer struct {
 	// If nil, it's not used.
 	NetstackDialUDP func(context.Context, netip.AddrPort) (net.Conn, error)
 
+	// LookupHook optionally specifies how non-Tailscale hostnames are resolved.
+	LookupHook dnscache.LookupHookFunc
+
 	peerClientOnce sync.Once
 	peerClient     *http.Client
 
@@ -485,7 +488,18 @@ func (d *Dialer) userDialResolveAll(ctx context.Context, network, addr string) (
 			}
 		}
 
-		ips, err := r.LookupIP(ctx, ipNetOfNetwork(network), host)
+		var ips []net.IP
+		if d.LookupHook != nil && exitDNSDoH == "" {
+			addrs, hookErr := d.LookupHook(ctx, host)
+			if hookErr != nil {
+				return nil, hookErr
+			}
+			for _, a := range addrs {
+				ips = append(ips, a.AsSlice())
+			}
+		} else {
+			ips, err = r.LookupIP(ctx, ipNetOfNetwork(network), host)
+		}
 		if err != nil {
 			return nil, err
 		}

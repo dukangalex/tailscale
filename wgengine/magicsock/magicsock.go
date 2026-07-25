@@ -27,6 +27,51 @@ import (
 
 	"github.com/tailscale/wireguard-go/conn"
 	"github.com/tailscale/wireguard-go/device"
+	"tailscale.com/control/controlknobs"
+	"tailscale.com/disco"
+	"tailscale.com/envknob"
+	"tailscale.com/feature/buildfeatures"
+	"tailscale.com/feature/condlite/expvar"
+	"tailscale.com/health"
+	"tailscale.com/hostinfo"
+	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/net/batching"
+	"tailscale.com/net/dnscache"
+	"tailscale.com/net/netcheck"
+	"tailscale.com/net/neterror"
+	"tailscale.com/net/netmon"
+	"tailscale.com/net/netns"
+	"tailscale.com/net/packet"
+	"tailscale.com/net/ping"
+	"tailscale.com/net/portmapper/portmappertype"
+	"tailscale.com/net/sockopts"
+	"tailscale.com/net/sockstats"
+	"tailscale.com/net/stun"
+	"tailscale.com/net/tstun"
+	"tailscale.com/syncs"
+	"tailscale.com/tailcfg"
+	"tailscale.com/tsconst"
+	"tailscale.com/tstime"
+	"tailscale.com/tstime/mono"
+	"tailscale.com/types/key"
+	"tailscale.com/types/lazy"
+	"tailscale.com/types/logger"
+	"tailscale.com/types/netlogfunc"
+	"tailscale.com/types/netmap"
+	"tailscale.com/types/nettype"
+	"tailscale.com/types/views"
+	"tailscale.com/util/clientmetric"
+	"tailscale.com/util/cloudinfo"
+	"tailscale.com/util/eventbus"
+	"tailscale.com/util/go120/cmp"
+	"tailscale.com/util/mak"
+	"tailscale.com/util/ringlog"
+	"tailscale.com/util/set"
+	"tailscale.com/util/testenv"
+	"tailscale.com/util/usermetric"
+	"tailscale.com/wgengine/filter"
+	"tailscale.com/wgengine/router"
+	"tailscale.com/wgengine/wgint"
 	"go4.org/mem"
 	"tailscale.com/control/controlknobs"
 	"tailscale.com/disco"
@@ -505,6 +550,9 @@ type Options struct {
 	// for TLS connections to DERP servers.
 	ExtraRootCAs *x509.CertPool
 
+	// LookupHook optionally specifies how non-Tailscale hostnames are resolved.
+	LookupHook dnscache.LookupHookFunc
+
 	// DERPAppName, if non-empty, is an opaque app name string to
 	// advertise to DERP servers for stats purposes.
 	DERPAppName string
@@ -735,6 +783,7 @@ func NewConn(opts Options) (*Conn, error) {
 		SkipExternalNetwork: inTest(),
 		PortMapper:          c.portMapper,
 		UseDNSCache:         true,
+		LookupHook:          opts.LookupHook,
 	}
 
 	c.metrics = registerMetrics(opts.Metrics)

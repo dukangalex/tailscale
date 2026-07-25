@@ -41,6 +41,7 @@ import (
 	"tailscale.com/wgengine"
 	"tailscale.com/wgengine/magicsock"
 	"tailscale.com/wgengine/router"
+	"tailscale.com/net/dnscache"
 )
 
 // System contains all the subsystems of a Tailscale node (tailscaled, etc.)
@@ -74,6 +75,10 @@ type System struct {
 	// CA certificates that Go's crypto/x509 does not see.
 	// It is plumbed through to tlsdial.Config via tls.Config.RootCAs.
 	ExtraRootCAs *x509.CertPool
+
+	// LookupHook, if non-nil, resolves non-Tailscale hostnames through the
+	// embedding application's resolver.
+	LookupHook dnscache.LookupHookFunc
 
 	// InitialConfig is initial server config, if any.
 	// It is nil if the node is not in declarative mode.
