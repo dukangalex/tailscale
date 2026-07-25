@@ -41,22 +41,33 @@ import (
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/logger"
 	"tailscale.com/util/slicesx"
+	"tailscale.com/net/netx"
 )
 
 // MakeLookupFunc creates a function that can be used to resolve hostnames
 // (e.g. as a LookupIPFallback from dnscache.Resolver).
-// The netMon parameter is optional; if non-nil it's used to do faster interface lookups
-// and to fail fast when no network interface is up.
-//
-// The returned func only resolves Tailscale's own hostnames (see
-// [fallbacknames.IsTailscaleHost]). For any other name it returns an error wrapping
-// [dnscache.ErrNoFallback], so a [dnscache.Resolver] returns its original
-// error instead.
-func MakeLookupFunc(logf logger.Logf, netMon *netmon.Monitor) func(ctx context.Context, host string) ([]netip.Addr, error) {
+// dialer is used for the HTTPS bootstrap lookup. If nil, the standard network
+// dialer is used.
+func MakeLookupFunc(logf logger.Logf, dialer netx.DialFunc) func(ctx context.Context, host string) ([]netip.Addr, error) {
+	if dialer == nil {
+		var d net.Dialer
+		dialer = d.DialContext
+	}
 	fr := &fallbackResolver{
 		logf:   logf,
-		netMon: netMon,
+		dialer: dialer,
 	}
+	return fr.Lookup
+}
+
+// MakeLookupFuncWithNetMon is like MakeLookupFunc, but also fails fast
+// when netMon reports no interface up.
+func MakeLookupFuncWithNetMon(logf logger.Logf, netMon *netmon.Monitor, dialer netx.DialFunc) func(ctx context.Context, host string) ([]netip.Addr, error) {
+	if dialer == nil {
+		var d net.Dialer
+		dialer = d.DialContext
+	}
+	fr := &fallbackResolver{logf: logf, dialer: dialer, netMon: netMon}
 	return fr.Lookup
 }
 
@@ -64,6 +75,7 @@ func MakeLookupFunc(logf logger.Logf, netMon *netmon.Monitor) func(ctx context.C
 // function.
 type fallbackResolver struct {
 	logf          logger.Logf
+	dialer        netx.DialFunc
 	netMon        *netmon.Monitor // or nil
 	healthTracker *health.Tracker // or nil
 
@@ -84,12 +96,12 @@ func (fr *fallbackResolver) Lookup(ctx context.Context, host string) ([]netip.Ad
 	if fr.netMon != nil && !fr.netMon.InterfaceState().AnyInterfaceUp() {
 		return nil, errNetworkDown
 	}
-	return lookup(ctx, host, fr.logf, fr.healthTracker, fr.netMon)
+	return lookup(ctx, host, fr.logf, fr.healthTracker, fr.dialer)
 }
 
 var errNetworkDown = errors.New("dnsfallback: network is down")
 
-func lookup(ctx context.Context, host string, logf logger.Logf, ht *health.Tracker, netMon *netmon.Monitor) ([]netip.Addr, error) {
+func lookup(ctx context.Context, host string, logf logger.Logf, ht *health.Tracker, dialer netx.DialFunc) ([]netip.Addr, error) {
 	type nameIP struct {
 		dnsName string
 		ip      netip.Addr
@@ -133,7 +145,7 @@ func lookup(ctx context.Context, host string, logf logger.Logf, ht *health.Track
 		logf("trying bootstrapDNS(%q, %q) for %q ...", cand.dnsName, cand.ip, host)
 		ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		defer cancel()
-		dm, err := bootstrapDNSMap(ctx, cand.dnsName, cand.ip, host, logf, ht, netMon)
+		dm, err := bootstrapDNSMap(ctx, cand.dnsName, cand.ip, host, logf, ht, dialer)
 		if err != nil {
 			logf("bootstrapDNS(%q, %q) for %q error: %v", cand.dnsName, cand.ip, host, err)
 			continue
@@ -153,18 +165,13 @@ func lookup(ctx context.Context, host string, logf logger.Logf, ht *health.Track
 // serverName and serverIP of are, say, "derpN.tailscale.com".
 // queryName is the name being sought (e.g. "controlplane.tailscale.com"), passed as hint.
 //
-// ht and netMon may be nil. If netMon is nil, a plain net.Dialer is used
-// instead of a netns-aware one.
-func bootstrapDNSMap(ctx context.Context, serverName string, serverIP netip.Addr, queryName string, logf logger.Logf, ht *health.Tracker, netMon *netmon.Monitor) (dnsMap, error) {
-	var dialer netns.Dialer = new(net.Dialer)
-	if netMon != nil {
-		dialer = netns.NewDialer(logf, netMon)
-	}
+// ht may be nil.
+func bootstrapDNSMap(ctx context.Context, serverName string, serverIP netip.Addr, queryName string, logf logger.Logf, ht *health.Tracker, dialer netx.DialFunc) (dnsMap, error) {
 	tr := netutil.NewDefaultTransport()
 	tr.DisableKeepAlives = true // This transport is meant to be used once.
 	tr.Proxy = feature.HookProxyFromEnvironment.GetOrNil()
 	tr.DialContext = func(ctx context.Context, netw, addr string) (net.Conn, error) {
-		return dialer.DialContext(ctx, "tcp", net.JoinHostPort(serverIP.String(), "443"))
+		return dialer(ctx, "tcp", net.JoinHostPort(serverIP.String(), "443"))
 	}
 	tr.TLSClientConfig = tlsdial.ConfigWithLogf(ht, tr.TLSClientConfig, logf)
 	c := &http.Client{Transport: tr}

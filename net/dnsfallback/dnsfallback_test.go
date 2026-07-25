@@ -20,6 +20,7 @@ import (
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/logger"
 	"tailscale.com/util/eventbus"
+	"tailscale.com/net/netns"
 )
 
 func TestGetDERPMap(t *testing.T) {
@@ -200,7 +201,7 @@ func TestLookup(t *testing.T) {
 
 	resolver := &fallbackResolver{
 		logf:           logf,
-		netMon:         netMon,
+		dialer:         netns.NewDialer(logf, netMon).DialContext,
 		waitForCompare: true,
 	}
 	addrs, err := resolver.Lookup(context.Background(), "controlplane.tailscale.com")

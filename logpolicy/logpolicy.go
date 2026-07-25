@@ -874,7 +874,7 @@ func dialContext(ctx context.Context, netw, addr string, dial, cachedDial netx.D
 		return nil, err
 	}
 	logf("logtail: dial %q failed: %v (in %v), trying bootstrap...", addr, err, d)
-	ips, err := dnsfallback.MakeLookupFunc(logf, netMon)(ctx, host)
+	ips, err := dnsfallback.MakeLookupFuncWithNetMon(logf, netMon, nd.DialContext)(ctx, host)
 	if err != nil {
 		return nil, err
 	}
