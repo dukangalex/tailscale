@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"tailscale.com/feature"
+	"net/http"
 )
 
 type ResolveAuthKeyArgs struct {
@@ -19,6 +20,9 @@ type ResolveAuthKeyArgs struct {
 	// AuthExchangeAttempts is the maximum number of token acquisition attempts on
 	// transient errors, using exponential backoff. Values <= 1 make one attempt.
 	AuthExchangeAttempts int
+	// HTTPClient optionally specifies the client used for both the OAuth token
+	// exchange and the subsequent auth key request.
+	HTTPClient *http.Client
 }
 
 // HookResolveAuthKey resolves to [oauthkey.ResolveAuthKey] when the

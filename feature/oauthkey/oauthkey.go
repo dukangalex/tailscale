@@ -18,6 +18,8 @@ import (
 	"tailscale.com/feature"
 	"tailscale.com/internal/client/tailscale"
 	"tailscale.com/util/authretry"
+	"tailscale.com/tempfork/oauth2"
+	"tailscale.com/tempfork/oauth2/clientcredentials"
 )
 
 func init() {
@@ -54,6 +56,9 @@ func resolveAuthKey(ctx context.Context, args tailscale.ResolveAuthKeyArgs) (str
 		ClientID:     "some-client-id", // ignored
 		ClientSecret: strippedSecret,
 		TokenURL:     baseURL + "/api/v2/oauth/token",
+	}
+	if args.HTTPClient != nil {
+		ctx = context.WithValue(ctx, oauth2.HTTPClient, args.HTTPClient)
 	}
 
 	tokenSource := retryTokenSource{

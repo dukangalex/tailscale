@@ -230,6 +230,7 @@ import (
 	"tailscale.com/wgengine/netstack"
 	"tailscale.com/net/dnscache"
 	"tailscale.com/util/eventbus"
+	"tailscale.com/net/netutil"
 )
 
 // Server is an embedded Tailscale server.
@@ -1138,8 +1139,9 @@ func (s *Server) resolveAuthKey() (string, error) {
 			clientSecret = s.getClientSecret()
 		}
 		authKey, err = resolveViaOAuth(s.shutdownCtx, tailscale.ResolveAuthKeyArgs{
-			AuthKey: clientSecret,
-			Tags:    s.AdvertiseTags,
+			AuthKey:    clientSecret,
+			Tags:       s.AdvertiseTags,
+			HTTPClient: netutil.NewSystemHTTPClient(s.dialer.SystemDial, s.ExtraRootCAs),
 		})
 		if err != nil {
 			return "", err
