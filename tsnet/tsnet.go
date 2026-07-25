@@ -229,6 +229,7 @@ import (
 	"tailscale.com/wgengine"
 	"tailscale.com/wgengine/netstack"
 	"tailscale.com/net/dnscache"
+	"tailscale.com/util/eventbus"
 )
 
 // Server is an embedded Tailscale server.
@@ -935,7 +936,7 @@ func (s *Server) start() (reterr error) {
 		s.Logf(format, a...)
 	}
 
-	sys := tsd.NewSystem()
+	sys := tsd.NewSystemWithBus(eventbus.NewWithOptions(eventbus.BusOptions{Logf: tsLogf}))
 	s.sys = sys
 	sys.ExtraRootCAs = s.ExtraRootCAs
 	sys.LookupHook = s.LookupHook
