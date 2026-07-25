@@ -34,6 +34,8 @@ import (
 	"tailscale.com/util/set"
 	"tailscale.com/util/slicesx"
 	"tailscale.com/util/testenv"
+	"tailscale.com/net/netx"
+	"tailscale.com/tailcfg"
 )
 
 type acmeChallengeType string
@@ -675,7 +677,7 @@ func fulfillACMEDNS01Challenge(ctx context.Context, b *ipnlocal.LocalBackend, ac
 		// Do a best-effort lookup to see if we've already created this DNS name
 		// in a previous attempt. Don't burn too much time on it, though. Worst
 		// case we ask the server to create something that already exists.
-		var resolver net.Resolver
+		resolver := newSystemResolver(b.Dialer().SystemDial)
 		lookupCtx, lookupCancel := context.WithTimeout(ctx, 500*time.Millisecond)
 		txts, _ := resolver.LookupTXT(lookupCtx, key)
 		lookupCancel()
@@ -698,6 +700,13 @@ func fulfillACMEDNS01Challenge(ctx context.Context, b *ipnlocal.LocalBackend, ac
 		return nil
 	}
 	return errors.New("dns-01 challenge not offered")
+}
+
+func newSystemResolver(dialer netx.DialFunc) *net.Resolver {
+	return &net.Resolver{
+		PreferGo: true,
+		Dial:     dialer,
+	}
 }
 
 // validLookingCertDomain reports whether name looks like a valid domain

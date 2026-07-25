@@ -36,6 +36,8 @@ import (
 	"tailscale.com/util/clientmetric"
 	"tailscale.com/util/mak"
 	"tailscale.com/util/set"
+	"tailscale.com/net/netutil"
+	"tailscale.com/net/netx"
 )
 
 // featureName is the name of the feature implemented by this package.
@@ -75,7 +77,8 @@ var errNoExt = errors.New("acme extension not registered on this LocalBackend")
 // the extension, which keeps the extension's lifecycle independent of
 // any specific backend reference.
 type extension struct {
-	logf logger.Logf
+	logf       logger.Logf
+	httpClient *http.Client
 
 	// domainsMu guards domainLocks.
 	domainsMu syncs.Mutex
@@ -161,9 +164,15 @@ func (e *extension) Go(f func()) {
 
 // newExtension is the [ipnext.NewExtensionFn] registered for this
 // feature. It is called once per [*ipnlocal.LocalBackend].
-func newExtension(logf logger.Logf, _ ipnext.SafeBackend) (ipnext.Extension, error) {
+func newExtension(logf logger.Logf, sb ipnext.SafeBackend) (ipnext.Extension, error) {
+	sys := sb.Sys()
+	var dial netx.DialFunc
+	if systemDialer, ok := sys.Dialer.GetOK(); ok && systemDialer != nil {
+		dial = systemDialer.SystemDial
+	}
 	return &extension{
-		logf: logger.WithPrefix(logf, featureName+": "),
+		logf:       logger.WithPrefix(logf, featureName+": "),
+		httpClient: netutil.NewSystemHTTPClient(dial, sys.ExtraRootCAs),
 	}, nil
 }
 
