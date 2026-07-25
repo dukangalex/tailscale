@@ -10,16 +10,11 @@ package tsnet
 // Build with the ts_omit_acme tag to omit it.
 
 import (
-	"crypto/tls"
-
+	"tailscale.com/client/local"
 	_ "tailscale.com/feature/acme"
+	"crypto/tls"
 )
 
-// getCert is the GetCertificate function used by ListenTLS and ListenFunnel.
-func (s *Server) getCert(hi *tls.ClientHelloInfo) (*tls.Certificate, error) {
-	lc, err := s.LocalClient()
-	if err != nil {
-		return nil, err
-	}
+func getLocalClientCertificate(lc *local.Client, hi *tls.ClientHelloInfo) (*tls.Certificate, error) {
 	return lc.GetCertificate(hi)
 }
