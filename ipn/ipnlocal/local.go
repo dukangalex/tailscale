@@ -33,6 +33,76 @@ import (
 
 	"github.com/gaissmai/bart"
 	"github.com/tailscale/wireguard-go/device"
+	"tailscale.com/appc"
+	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/control/controlclient"
+	"tailscale.com/control/controlknobs"
+	"tailscale.com/drive"
+	"tailscale.com/envknob"
+	"tailscale.com/envknob/featureknob"
+	"tailscale.com/feature"
+	"tailscale.com/feature/buildfeatures"
+	"tailscale.com/health"
+	"tailscale.com/health/healthmsg"
+	"tailscale.com/hostinfo"
+	"tailscale.com/ipn"
+	"tailscale.com/ipn/conffile"
+	"tailscale.com/ipn/ipnauth"
+	"tailscale.com/ipn/ipnext"
+	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/net/dns"
+	"tailscale.com/net/dnscache"
+	"tailscale.com/net/dnsfallback"
+	"tailscale.com/net/ipset"
+	"tailscale.com/net/netkernelconf"
+	"tailscale.com/net/netmon"
+	"tailscale.com/net/netns"
+	"tailscale.com/net/netutil"
+	"tailscale.com/net/packet"
+	"tailscale.com/net/routemanager"
+	"tailscale.com/net/traffic"
+	"tailscale.com/net/tsaddr"
+	"tailscale.com/net/tsdial"
+	"tailscale.com/paths"
+	"tailscale.com/syncs"
+	"tailscale.com/tailcfg"
+	"tailscale.com/tsd"
+	"tailscale.com/tstime"
+	"tailscale.com/types/appctype"
+	"tailscale.com/types/dnstype"
+	"tailscale.com/types/empty"
+	"tailscale.com/types/key"
+	"tailscale.com/types/logger"
+	"tailscale.com/types/logid"
+	"tailscale.com/types/netmap"
+	"tailscale.com/types/opt"
+	"tailscale.com/types/persist"
+	"tailscale.com/types/preftype"
+	"tailscale.com/types/views"
+	"tailscale.com/util/checkchange"
+	"tailscale.com/util/clientmetric"
+	"tailscale.com/util/dnsname"
+	"tailscale.com/util/eventbus"
+	"tailscale.com/util/execqueue"
+	"tailscale.com/util/goroutines"
+	"tailscale.com/util/mak"
+	"tailscale.com/util/osuser"
+	"tailscale.com/util/rands"
+	"tailscale.com/util/set"
+	"tailscale.com/util/slicesx"
+	"tailscale.com/util/syspolicy/pkey"
+	"tailscale.com/util/syspolicy/policyclient"
+	"tailscale.com/util/syspolicy/ptype"
+	"tailscale.com/util/testenv"
+	"tailscale.com/util/usermetric"
+	"tailscale.com/util/vizerror"
+	"tailscale.com/version"
+	"tailscale.com/version/distro"
+	"tailscale.com/wgengine"
+	"tailscale.com/wgengine/filter"
+	"tailscale.com/wgengine/magicsock"
+	"tailscale.com/wgengine/router"
+	"tailscale.com/wgengine/wgcfg"
 	"go4.org/mem"
 	"go4.org/netipx"
 	"golang.org/x/net/dns/dnsmessage"
@@ -295,7 +365,6 @@ type LocalBackend struct {
 	shutdownOnce                    sync.Once   // guards execution of Shutdown
 	shutdownCalled                  bool        // if Shutdown has been called; guarded by mu
 	debugSink                       packet.CaptureSink
-	sockstatLogger                  *sockstatlog.Logger
 
 	// getTCPHandlerForFunnelFlow returns a handler for an incoming TCP flow for
 	// the provided srcAddr and dstPort if one exists.
@@ -694,17 +763,6 @@ func NewLocalBackend(logf logger.Logf, logID logid.PublicID, sys *tsd.System, lo
 	}
 
 	netMon := sys.NetMon.Get()
-	if buildfeatures.HasLogTail {
-		b.sockstatLogger, err = sockstatlog.NewLogger(logpolicy.LogsDir(logf), logf, logID, netMon, sys.HealthTracker.Get(), sys.Bus.Get())
-		if err != nil {
-			logf("error setting up sockstat logger: %v", err)
-		}
-	}
-	// Enable sockstats logs only on non-mobile unstable builds
-	if version.IsUnstableBuild() && !version.IsMobile() && b.sockstatLogger != nil {
-		b.sockstatLogger.SetLoggingEnabled(true)
-	}
-
 	// Default filter blocks everything and logs nothing, until Start() is called.
 	noneFilter := filter.NewAllowNone(logf, &netipx.IPSet{})
 	b.setFilter(noneFilter)
@@ -919,16 +977,6 @@ func (b *LocalBackend) SetComponentDebugLogging(component string, until time.Tim
 	case "magicsock":
 		setEnabled = b.MagicConn().SetDebugLoggingEnabled
 	case "sockstats":
-		if b.sockstatLogger != nil {
-			setEnabled = func(v bool) {
-				b.sockstatLogger.SetLoggingEnabled(v)
-				// Flush (and thus upload) logs when the enabled period ends,
-				// so that the logs are available for debugging.
-				if !v {
-					b.sockstatLogger.Flush()
-				}
-			}
-		}
 	case "syspolicy":
 		setEnabled = b.polc.SetDebugLoggingEnabled
 	}
@@ -1431,12 +1479,6 @@ func (b *LocalBackend) shutdown() {
 	}
 
 	b.webClientShutdown()
-
-	if b.sockstatLogger != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		b.sockstatLogger.Shutdown(ctx)
-	}
 
 	b.unregisterSysPolicyWatch()
 	if cc != nil {
