@@ -47,6 +47,7 @@ import (
 	"tailscale.com/util/clientmetric"
 	"tailscale.com/util/mak"
 	"tailscale.com/util/testenv"
+	"tailscale.com/net/netx"
 )
 
 // Debugging and experimentation tweakables.
@@ -231,6 +232,10 @@ type Client struct {
 	// Logf optionally specifies where to log to.
 	// If nil, log.Printf is used.
 	Logf logger.Logf
+
+	// Dialer optionally specifies how TCP probes are dialed.
+	// If nil, the default netns dialer is used.
+	Dialer netx.DialFunc
 
 	// TimeNow, if non-nil, is used instead of time.Now.
 	TimeNow func() time.Time
@@ -1162,6 +1167,7 @@ func (c *Client) measureHTTPSLatency(ctx context.Context, reg *tailcfg.DERPRegio
 	var ip netip.Addr
 
 	dc := derphttp.NewNetcheckClient(c.logf, c.NetMon)
+	dc.SetURLDialer(c.Dialer)
 	defer dc.Close()
 
 	// DialRegionTLS may dial multiple times if a node is not available, as such

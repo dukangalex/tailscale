@@ -72,6 +72,7 @@ import (
 	"tailscale.com/wgengine/filter"
 	"tailscale.com/wgengine/router"
 	"tailscale.com/wgengine/wgint"
+	"tailscale.com/net/netx"
 	"go4.org/mem"
 	"tailscale.com/control/controlknobs"
 	"tailscale.com/disco"
@@ -211,8 +212,10 @@ type Conn struct {
 	derpActiveFunc         func()
 	idleFunc               func() time.Duration // nil means unknown
 	testOnlyPacketListener nettype.PacketListener
+	packetListener         netx.ListenPacketFunc
 	onDERPRecv             func(tailcfg.DERPRegionID, key.NodePublic, []byte) bool // or nil, see Options.OnDERPRecv
 	netMon                 *netmon.Monitor                                         // must be non-nil
+	systemDialer           netx.DialFunc
 	health                 *health.Tracker                                         // or nil
 	extraRootCAs           *x509.CertPool                                          // additional trusted root CAs; or nil
 	controlKnobs           *controlknobs.Knobs                                     // or nil
@@ -538,6 +541,14 @@ type Options struct {
 	// Only used by tests.
 	TestOnlyPacketListener nettype.PacketListener
 
+	// SystemDialer optionally specifies how TCP probes and DERP connections
+	// dial non-Tailscale infrastructure.
+	SystemDialer netx.DialFunc
+
+	// PacketListener optionally specifies how UDP sockets are opened for
+	// non-Tailscale infrastructure.
+	PacketListener netx.ListenPacketFunc
+
 	// NetMon is the network monitor to use.
 	// It must be non-nil.
 	NetMon *netmon.Monitor
@@ -726,6 +737,7 @@ func NewConn(opts Options) (*Conn, error) {
 	c.derpActiveFunc = opts.derpActiveFunc()
 	c.idleFunc = opts.IdleFunc
 	c.testOnlyPacketListener = opts.TestOnlyPacketListener
+	c.packetListener = opts.PacketListener
 	c.onDERPRecv = opts.OnDERPRecv
 
 	// Set up publishers and subscribers. Subscribe calls must return before
@@ -767,6 +779,7 @@ func NewConn(opts Options) (*Conn, error) {
 	}
 
 	c.netMon = opts.NetMon
+	c.systemDialer = opts.SystemDialer
 	c.health = opts.HealthTracker
 	c.extraRootCAs = opts.ExtraRootCAs
 	c.derpAppName = opts.DERPAppName
@@ -779,6 +792,7 @@ func NewConn(opts Options) (*Conn, error) {
 	c.netChecker = &netcheck.Client{
 		Logf:                logger.WithPrefix(c.logf, "netcheck: "),
 		NetMon:              c.netMon,
+		Dialer:              c.systemDialer,
 		SendPacket:          c.sendUDPNetcheck,
 		SkipExternalNetwork: inTest(),
 		PortMapper:          c.portMapper,
@@ -3959,6 +3973,18 @@ func (c *Conn) listenGroup(network string, port uint16) (_ []nettype.PacketConn,
 		}
 		if debugBindSocket() {
 			c.logf("[unexpected] magicsock: unparseable local address (from %T): %s", pconn, addrStr)
+		}
+		return []nettype.PacketConn{pconn}, port, nil
+	}
+	if c.packetListener != nil {
+		addr := net.JoinHostPort("", fmt.Sprint(port))
+		pc, err := c.packetListener(ctx, network, addr)
+		if err != nil {
+			return nil, 0, err
+		}
+		pconn := nettype.MakePacketConn(pc)
+		if ap, err := netip.ParseAddrPort(pconn.LocalAddr().String()); err == nil {
+			return []nettype.PacketConn{pconn}, ap.Port(), nil
 		}
 		return []nettype.PacketConn{pconn}, port, nil
 	}
