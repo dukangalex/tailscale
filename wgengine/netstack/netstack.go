@@ -65,6 +65,11 @@ import (
 
 const debugPackets = false
 
+// activeNetworkReconcileInterval bounds how long active netstack traffic can
+// use network state made stale by a lost OS notification. Unlike netmon's
+// offline reconciliation, this does no work while netstack is idle.
+const activeNetworkReconcileInterval = time.Minute
+
 // If non-zero, these override the values returned from the corresponding
 // functions, below. They are accessed atomically because background
 // goroutines in the gVisor TCP stack read them while test cleanup
@@ -1086,6 +1091,7 @@ func (ns *Impl) outboundQueueForPacket(pkt *stack.PacketBuffer) outboundQueue {
 // queue and injects them into tstun for eventual delivery to wireguard-go via
 // [tun.Device.Read].
 func (ns *Impl) injectToWireGuard() {
+	lastNetworkReconcile := time.Now()
 	for {
 		// TODO(jwhited): read-ahead and deliver a vector of packets to tstun
 		// for improved performance.
@@ -1108,6 +1114,15 @@ func (ns *Impl) injectToWireGuard() {
 			// A per-packet error must not terminate this long-lived pump:
 			// nothing manages or restarts a failed injectToWireGuard.
 			continue
+		}
+		now := time.Now()
+		if now.Sub(lastNetworkReconcile) >= activeNetworkReconcileInterval {
+			if ns.dialer != nil {
+				if mon := ns.dialer.NetMon(); mon != nil {
+					mon.Poll()
+				}
+			}
+			lastNetworkReconcile = now
 		}
 	}
 }
