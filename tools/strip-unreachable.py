@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Strip packages unreachable from AngelaMihomo's embedded tsnet usage.
 
-Reachable set = go list -deps (incl. test imports of retained packages)
-for tsnet + adapter-imported packages, across linux/windows/darwin/android.
-Everything else under the module is deleted, then `go mod tidy` prunes go.mod.
+Reachable set = closure of go list -deps for tsnet + adapter-imported
+packages across all shipped GOOS/GOARCH combos, plus test imports of
+whitelisted packages. Everything else is deleted, non-whitelisted
+_test.go files are dropped, then `go mod tidy` prunes go.mod.
 Re-run after each upstream rebase; see ANGELA.md.
 """
-import os, subprocess, sys
+import os, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENTRY = [
@@ -16,28 +17,42 @@ ENTRY = [
     "tailscale.com/tailcfg", "tailscale.com/types/key", "tailscale.com/types/views",
 ]
 KEEP_TOP = {"LICENSE", "PATENTS", "VERSION.txt", "README.md", "ANGELA.md",
-            "go.mod", "go.sum", "header.txt", "tools",
+            "go.mod", "go.sum", "header.txt", "tools", "ALPINE.txt",
             "go.toolchain.rev", "go.toolchain.next.rev"}
+TEST_KEEP = {"tsnet", "net/tsdial", "net/dnscache", "net/dnsfallback",
+             "feature/oauthkey", "net/netmon", "net/dns/resolver",
+             "wgengine/magicsock", "ipn/ipnlocal"}
+PLATFORMS = [("linux", "amd64"), ("linux", "arm64"), ("windows", "amd64"),
+             ("darwin", "arm64"), ("darwin", "amd64"), ("android", "arm64"),
+             ("android", "arm"), ("android", "amd64")]
+
+def go_list(goos, goarch, test, pkgs):
+    env = dict(os.environ, GOOS=goos, GOARCH=goarch, CGO_ENABLED="0")
+    args = ["go", "list", "-e", "-deps", "-f", "{{.ImportPath}}"]
+    if test:
+        args.insert(4, "-test")
+    out = subprocess.run(args + sorted(pkgs), cwd=ROOT, env=env,
+                         capture_output=True, text=True)
+    return {p for p in out.stdout.splitlines() if p.startswith("tailscale.com")}
 
 def reachable():
-    pkgs = set()
-    for goos in ("linux", "windows", "darwin", "android"):
-        env = dict(os.environ, GOOS=goos, GOARCH="arm64", CGO_ENABLED="0")
-        out = subprocess.run(
-            ["go", "list", "-deps", "-test", "-f", "{{.ImportPath}}"] + ENTRY,
-            cwd=ROOT, env=env, capture_output=True, text=True)
-        if out.returncode:
-            sys.exit(f"go list {goos} failed:\n{out.stderr[-2000:]}")
-        pkgs.update(p for p in out.stdout.splitlines()
-                    if p.startswith("tailscale.com"))
+    pkgs = set(ENTRY)
+    # Closure: a retained package's platform-specific files may import
+    # packages the entry set does not reach on that platform.
+    while True:
+        grown = set(pkgs)
+        for goos, goarch in PLATFORMS:
+            grown |= go_list(goos, goarch, False, pkgs)
+        if grown == pkgs:
+            break
+        pkgs = grown
+    pkgs |= go_list("linux", "amd64", True,
+                    {"tailscale.com/" + d for d in TEST_KEEP})
     return pkgs
 
 def main():
     pkgs = reachable()
-    dirs = set()
-    for p in pkgs:
-        d = p[len("tailscale.com"):].strip("/")
-        dirs.add(d or ".")
+    dirs = {(p[len("tailscale.com"):].strip("/") or ".") for p in pkgs}
     removed = 0
     for base, sub, files in os.walk(ROOT, topdown=False):
         rel = os.path.relpath(base, ROOT)
@@ -53,6 +68,10 @@ def main():
         if rel not in dirs:
             for f in files:
                 os.remove(os.path.join(base, f)); removed += 1
+        elif rel not in TEST_KEEP:
+            for f in files:
+                if f.endswith("_test.go"):
+                    os.remove(os.path.join(base, f)); removed += 1
     for base, sub, files in os.walk(ROOT, topdown=False):
         if ".git" in base:
             continue
