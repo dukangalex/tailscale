@@ -10,7 +10,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/metacubex/tailscale/net/tsdial"
+	"tailscale.com/net/tsdial"
 )
 
 func TestPacketListenerUsesSystemHook(t *testing.T) {

@@ -5,12 +5,10 @@ package cloudinfo
 
 import (
 	"context"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
-	"errors"
-	"github.com/metacubex/http/httptest"
-	"tailscale.com/util/go120/slices"
-	"net"
 	"net/netip"
 	"slices"
 	"testing"

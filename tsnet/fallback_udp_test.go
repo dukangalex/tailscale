@@ -7,7 +7,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/metacubex/tailscale/types/nettype"
+	"tailscale.com/types/nettype"
 )
 
 func TestFallbackUDPHandler(t *testing.T) {

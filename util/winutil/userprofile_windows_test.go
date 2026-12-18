@@ -6,8 +6,8 @@ package winutil
 import (
 	"testing"
 
-	"github.com/metacubex/tailscale/util/winutil/winenv"
 	"golang.org/x/sys/windows"
+	"tailscale.com/util/winutil/winenv"
 )
 
 func TestGetRoamingProfilePath(t *testing.T) {

@@ -391,12 +391,6 @@ func New(bus *eventbus.Bus, logf logger.Logf) (*Monitor, error) {
 		lastWall: wallTime(),
 	}
 	m.changed = eventbus.Publish[ChangeDelta](m.b)
-	st, err := m.interfaceStateUncached()
-	if err != nil {
-		return nil, err
-	}
-	m.ifState = st
-	m.lastReconcile = time.Now()
 
 	// Subscribe to OS change notifications before taking the initial
 	// snapshot, so a change between the two is queued rather than lost.
@@ -415,6 +409,7 @@ func New(bus *eventbus.Bus, logf logger.Logf) (*Monitor, error) {
 		return nil, err
 	}
 	m.ifState = st
+	m.lastReconcile = time.Now()
 
 	return m, nil
 }

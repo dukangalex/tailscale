@@ -17,8 +17,6 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
-	"net/http"
-	"crypto/tls"
 	"log"
 	"net"
 	"net/http"

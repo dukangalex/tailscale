@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/metacubex/tailscale/util/eventbus"
+	"tailscale.com/util/eventbus"
 )
 
 func TestPollWallTimeSchedulesReconciliation(t *testing.T) {

@@ -4,7 +4,7 @@
 package com
 
 import (
-	"github.com/metacubex/tailscale/util/wingoes"
+	"tailscale.com/util/wingoes"
 )
 
 // We intentionally export these types across all GOOSes

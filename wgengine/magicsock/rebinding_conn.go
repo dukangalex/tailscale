@@ -17,7 +17,6 @@ import (
 	"tailscale.com/net/sockopts"
 	"tailscale.com/syncs"
 	"tailscale.com/types/nettype"
-	"golang.org/x/net/ipv6"
 )
 
 // socketGroup contains sockets sharing one port.

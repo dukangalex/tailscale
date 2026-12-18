@@ -18,8 +18,6 @@ import (
 	"tailscale.com/feature"
 	"tailscale.com/internal/client/tailscale"
 	"tailscale.com/util/authretry"
-	"tailscale.com/tempfork/oauth2"
-	"tailscale.com/tempfork/oauth2/clientcredentials"
 )
 
 func init() {

@@ -11,7 +11,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/metacubex/tailscale/net/netaddr"
+	"tailscale.com/net/netaddr"
 )
 
 // PacketListener defines the ListenPacket method as implemented

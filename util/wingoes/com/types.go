@@ -9,8 +9,8 @@ package com
 import (
 	"unsafe"
 
-	"github.com/metacubex/tailscale/util/wingoes"
 	"golang.org/x/sys/windows"
+	"tailscale.com/util/wingoes"
 )
 
 type coMTAUsageCookie windows.Handle

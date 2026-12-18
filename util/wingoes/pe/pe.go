@@ -20,8 +20,8 @@ import (
 	"strings"
 	"unsafe"
 
-	"github.com/metacubex/tailscale/util/wingoes"
 	"golang.org/x/exp/constraints"
+	"tailscale.com/util/wingoes"
 )
 
 // The following constants are from the PE spec

@@ -35,7 +35,6 @@ import (
 	"tailscale.com/util/slicesx"
 	"tailscale.com/util/testenv"
 	"tailscale.com/net/netx"
-	"tailscale.com/tailcfg"
 )
 
 type acmeChallengeType string

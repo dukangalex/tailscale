@@ -9,7 +9,7 @@ package com
 import (
 	"unsafe"
 
-	"github.com/metacubex/tailscale/util/wingoes"
+	"tailscale.com/util/wingoes"
 )
 
 // MustGetAppID parses s, a string containing an app ID and returns a pointer to the

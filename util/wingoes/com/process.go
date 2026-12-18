@@ -10,8 +10,8 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/metacubex/tailscale/util/wingoes"
 	"golang.org/x/sys/windows"
+	"tailscale.com/util/wingoes"
 )
 
 // ProcessType is an enumeration that specifies the type of the current process

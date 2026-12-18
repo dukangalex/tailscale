@@ -10,7 +10,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/metacubex/http"
+	"net/http"
 )
 
 func TestNewSystemHTTPClient(t *testing.T) {

@@ -3,15 +3,14 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-
 package pe
 
 //go:generate go run golang.org/x/sys/windows/mkwinsyscall -output zsyscall_windows_test.go mksyscall_test.go
 //go:generate go run golang.org/x/tools/cmd/goimports -w zsyscall_windows_test.go
 
 import (
-	"github.com/metacubex/tailscale/util/wingoes"
 	"golang.org/x/sys/windows"
+	"tailscale.com/util/wingoes"
 )
 
 const (

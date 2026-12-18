@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"slices"
 	"tailscale.com/internal/client/tailscale"
-	"tailscale.com/util/go120/slices"
 )
 
 func TestResolveAuthKey(t *testing.T) {

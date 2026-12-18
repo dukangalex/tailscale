@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/metacubex/tailscale/util/wingoes"
+	"tailscale.com/util/wingoes"
 )
 
 // IUnknown is the base COM interface.

@@ -22,3 +22,5 @@ func (*userspaceEngine) trackOpenPreFilterIn(pp *packet.Parsed, t *tstun.Wrapper
 func (*userspaceEngine) trackOpenPostFilterOut(pp *packet.Parsed, t *tstun.Wrapper) (res filter.Response) {
 	panic("unreachable")
 }
+
+type openTimeoutDiag struct{}

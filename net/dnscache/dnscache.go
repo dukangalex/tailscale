@@ -11,7 +11,6 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
-	"crypto/tls"
 	"log"
 	"net"
 	"net/netip"
@@ -29,7 +28,6 @@ import (
 	"tailscale.com/syncs"
 	"tailscale.com/types/logger"
 	"tailscale.com/util/clientmetric"
-	"tailscale.com/util/cloudenv"
 	"tailscale.com/util/singleflight"
 	"tailscale.com/util/testenv"
 )
@@ -363,13 +361,6 @@ func (r *Resolver) lookupIP(ctx context.Context, host string) (ip, ip6 netip.Add
 		ips, err = r.LookupHook(lookupCtx, host)
 	} else {
 		ips, err = r.fwd().LookupNetIP(lookupCtx, "ip", host)
-		if err != nil || len(ips) == 0 {
-			if resolver, ok := r.cloudHostResolver(); ok {
-				r.dlogf("resolving %q via cloud resolver", host)
-				src = srcCloud
-				ips, err = resolver.LookupNetIP(lookupCtx, "ip", host)
-			}
-		}
 	}
 	if buildfeatures.HasDNSResolveCache && (err != nil || len(ips) == 0) {
 		if f, ok := HookLookupDiskCache.GetOk(); ok {

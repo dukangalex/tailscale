@@ -16,7 +16,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"crypto/tls"
 	"io"
 	"os"
 	"path/filepath"

@@ -6,8 +6,8 @@
 package tsnet
 
 import (
-	"github.com/metacubex/tailscale/client/local"
-	"github.com/metacubex/tls"
+	"crypto/tls"
+	"tailscale.com/client/local"
 )
 
 func getLocalClientCertificate(*local.Client, *tls.ClientHelloInfo) (*tls.Certificate, error) {

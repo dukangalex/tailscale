@@ -9,10 +9,10 @@ import (
 	"net"
 	"testing"
 
-	"github.com/metacubex/http"
-	"github.com/metacubex/tailscale/net/netmon"
-	"github.com/metacubex/tailscale/tempfork/goupnp/soap"
-	"github.com/metacubex/tailscale/util/eventbus"
+	"net/http"
+	"tailscale.com/net/netmon"
+	"tailscale.com/tempfork/goupnp/soap"
+	"tailscale.com/util/eventbus"
 )
 
 func TestClientUsesSystemHooks(t *testing.T) {

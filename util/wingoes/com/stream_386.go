@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/metacubex/tailscale/util/wingoes"
+	"tailscale.com/util/wingoes"
 )
 
 const maxStreamRWLen = math.MaxInt32

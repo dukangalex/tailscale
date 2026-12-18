@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/metacubex/tailscale/util/wingoes"
-	"github.com/metacubex/tailscale/util/wingoes/internal"
 	"golang.org/x/sys/windows"
+	"tailscale.com/util/wingoes"
+	"tailscale.com/util/wingoes/internal"
 )
 
 var (

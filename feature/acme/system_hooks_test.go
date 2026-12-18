@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/metacubex/http"
-	"github.com/metacubex/tailscale/ipn/ipnlocal"
+	"net/http"
+	"tailscale.com/ipn/ipnlocal"
 )
 
 type testCertStore struct {

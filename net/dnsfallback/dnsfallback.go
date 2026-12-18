@@ -35,13 +35,12 @@ import (
 	"tailscale.com/net/dnscache"
 	"tailscale.com/net/dnsfallback/fallbacknames"
 	"tailscale.com/net/netmon"
-	"tailscale.com/net/netns"
 	"tailscale.com/net/netutil"
+	"tailscale.com/net/netx"
 	"tailscale.com/net/tlsdial"
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/logger"
 	"tailscale.com/util/slicesx"
-	"tailscale.com/net/netx"
 )
 
 // MakeLookupFunc creates a function that can be used to resolve hostnames
