@@ -19,9 +19,8 @@ ENTRY = [
 KEEP_TOP = {"LICENSE", "PATENTS", "VERSION.txt", "README.md", "ANGELA.md",
             "go.mod", "go.sum", "header.txt", "tools", "ALPINE.txt",
             "go.toolchain.rev", "go.toolchain.next.rev"}
-TEST_KEEP = {"tsnet", "net/tsdial", "net/dnscache", "net/dnsfallback",
-             "feature/oauthkey", "net/netmon", "net/dns/resolver",
-             "wgengine/magicsock", "ipn/ipnlocal"}
+TEST_KEEP = {"net/tsdial", "net/dnscache", "net/dnsfallback",
+             "feature/oauthkey", "net/netmon", "net/dns/resolver"}
 PLATFORMS = [("linux", "amd64"), ("linux", "arm64"), ("windows", "amd64"),
              ("darwin", "arm64"), ("darwin", "amd64"), ("android", "arm64"),
              ("android", "arm"), ("android", "amd64")]
