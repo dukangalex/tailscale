@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	"tailscale.com/feature/buildfeatures"
 	"tailscale.com/tstest"
 )
 
@@ -369,7 +370,7 @@ func TestDiskCacheHooks(t *testing.T) {
 		if want := netip.MustParseAddr("2.2.2.2"); ip != want {
 			t.Errorf("ip = %v; want %v", ip, want)
 		}
-		if d := metricDiskFallbackHit.Value() - hits0; d != 1 {
+		if d := metricDiskFallbackHit.Value() - hits0; buildfeatures.HasClientMetrics && d != 1 {
 			t.Errorf("disk fallback hit metric delta = %d; want 1", d)
 		}
 		if len(persisted) != 0 {
@@ -403,10 +404,10 @@ func TestDiskCacheHooks(t *testing.T) {
 		if want := netip.MustParseAddr("3.3.3.3"); ip != want {
 			t.Errorf("ip = %v; want %v", ip, want)
 		}
-		if d := metricDiskFallbackMiss.Value() - miss0; d != 1 {
+		if d := metricDiskFallbackMiss.Value() - miss0; buildfeatures.HasClientMetrics && d != 1 {
 			t.Errorf("disk fallback miss metric delta = %d; want 1", d)
 		}
-		if d := metricDERPFallbackOK.Value() - derp0; d != 1 {
+		if d := metricDERPFallbackOK.Value() - derp0; buildfeatures.HasClientMetrics && d != 1 {
 			t.Errorf("DERP fallback ok metric delta = %d; want 1", d)
 		}
 		want := []persistCall{{"ctrl.example.com", "fallback", mustIPs("3.3.3.3")}}
