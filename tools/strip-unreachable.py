@@ -23,7 +23,7 @@ TEST_KEEP = {"net/tsdial", "net/dnscache", "net/dnsfallback",
              "feature/oauthkey", "net/netmon", "net/dns/resolver"}
 PLATFORMS = [("linux", "amd64"), ("linux", "arm64"), ("windows", "amd64"),
              ("darwin", "arm64"), ("darwin", "amd64"), ("android", "arm64"),
-             ("android", "arm"), ("android", "amd64")]
+             ("android", "arm"), ("android", "amd64"), ("js", "wasm")]
 
 ENABLE_TAGS = ",".join("ts_enable_" + t for t in (
     "clientmetrics dbus debug debugeventbus logtail networkmanager "
