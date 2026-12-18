@@ -66,7 +66,7 @@ jobs:
       # Saved at the end of the job. The run_id suffix makes each save unique,
       # and restore-keys finds an earlier one.
       - name: Restore Go build cache
-        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build
           key: natlab-gobuild-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.run_id }}
@@ -200,13 +200,13 @@ jobs:
 
       # Restore the Go caches before anything invokes ./tool/go.
       - name: Restore tsgo toolchain
-        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/tsgo
           key: natlab-tsgo-${{ runner.os }}-${{ hashFiles('go.toolchain.rev') }}
 
       - name: Restore Go modules
-        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/pkg/mod
           key: natlab-gomod-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
@@ -214,7 +214,7 @@ jobs:
       # An exact hit means prepare saved during this run. Otherwise
       # restore-keys falls back to the most recent earlier entry.
       - name: Restore Go build cache
-        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build
           key: natlab-gobuild-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.run_id }}
@@ -240,13 +240,13 @@ jobs:
       # strict for the gokrazy cache (e.g. a non-fatal cache eviction
       # between prepare and us); we just rebuild on miss instead.
       - name: Restore cloud VM images
-        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/tailscale/vmtest/images
           key: natlab-vmimages-${{ hashFiles('tstest/natlab/vmtest/images.go') }}
 
       - name: Restore gokrazy VM image
-        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: gokrazy/natlabapp.qcow2
           key: natlab-gokrazy-${{ github.sha }}
