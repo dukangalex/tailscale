@@ -37,6 +37,8 @@ def go_list(goos, goarch, test, pkgs):
 
 def reachable():
     pkgs = set(ENTRY)
+    pkgs |= go_list("linux", "amd64", True,
+                    {"tailscale.com/" + d for d in TEST_KEEP})
     # Closure: a retained package's platform-specific files may import
     # packages the entry set does not reach on that platform.
     while True:
@@ -44,11 +46,8 @@ def reachable():
         for goos, goarch in PLATFORMS:
             grown |= go_list(goos, goarch, False, pkgs)
         if grown == pkgs:
-            break
+            return pkgs
         pkgs = grown
-    pkgs |= go_list("linux", "amd64", True,
-                    {"tailscale.com/" + d for d in TEST_KEEP})
-    return pkgs
 
 def main():
     pkgs = reachable()
