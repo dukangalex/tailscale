@@ -25,11 +25,17 @@ PLATFORMS = [("linux", "amd64"), ("linux", "arm64"), ("windows", "amd64"),
              ("darwin", "arm64"), ("darwin", "amd64"), ("android", "arm64"),
              ("android", "arm"), ("android", "amd64")]
 
-def go_list(goos, goarch, test, pkgs):
+ENABLE_TAGS = ",".join("ts_enable_" + t for t in (
+    "clientmetrics dbus debug debugeventbus logtail networkmanager "
+    "resolved syspolicy useproxy usermetrics webclient").split())
+
+def go_list(goos, goarch, test, pkgs, tags=""):
     env = dict(os.environ, GOOS=goos, GOARCH=goarch, CGO_ENABLED="0")
     args = ["go", "list", "-e", "-deps", "-f", "{{.ImportPath}}"]
     if test:
         args.insert(4, "-test")
+    if tags:
+        args += ["-tags", tags]
     out = subprocess.run(args + sorted(pkgs), cwd=ROOT, env=env,
                          capture_output=True, text=True)
     return {p for p in out.stdout.splitlines() if p.startswith("tailscale.com")}
@@ -44,6 +50,8 @@ def reachable():
         grown = set(pkgs)
         for goos, goarch in PLATFORMS:
             grown |= go_list(goos, goarch, False, pkgs)
+        for goos, goarch in (("linux", "amd64"), ("windows", "amd64")):
+            grown |= go_list(goos, goarch, False, pkgs, ENABLE_TAGS)
         if grown == pkgs:
             return pkgs
         pkgs = grown
