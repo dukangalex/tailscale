@@ -4,7 +4,7 @@
 维护版，供 AngelaMihomo 嵌入式组网使用。许可证 BSD-3-Clause（见 LICENSE），
 上游版权与致谢保留。
 
-- 基底：官方 v1.106.7（VERSION.txt）
+- 基底：官方 v1.106.8（VERSION.txt）
 - 模块路径保留 `tailscale.com`，AngelaMihomo 侧以 replace 接入本仓，
   树内 import 与上游一致，跟版合并最干净。
 - 移植自 MetaCubeX/tailscale fork（基底 1.102.3）的 patch：
